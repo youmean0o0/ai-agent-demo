@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>남을 위한 AI</title>
+<title>내 수업을 이해하는 AI</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
   :root{
     --bg:#0B0B0C; --fg:#fff; --dim:#8A8D93; --blue:#1A46F0;
-    --line:#2A2C30; --panel:#16171A;
+    --line:#2A2C30; --panel:#16171A; --amber:#E0A93B; --red:#E5646A;
   }
   *{box-sizing:border-box}
   body{
@@ -16,32 +16,109 @@
     font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
     -webkit-font-smoothing:antialiased;
   }
-  .wrap{max-width:720px; margin:0 auto; padding:72px 20px 96px}
-  h1{font-size:44px; line-height:1.18; letter-spacing:-1.4px; font-weight:800; margin:0 0 14px}
-  .desc{color:var(--dim); font-size:17px; line-height:1.65; margin:0 0 40px}
-  label{display:block; font-size:13px; font-weight:700; letter-spacing:2px; color:#5E6066; margin-bottom:10px}
-  textarea{
-    width:100%; min-height:130px; resize:vertical; padding:16px;
-    background:var(--panel); color:var(--fg); border:1px solid var(--line);
-    border-radius:6px; font:inherit; font-size:16px; line-height:1.6;
+  .wrap{max-width:760px; margin:0 auto; padding:56px 20px 0}
+  h1{font-size:40px; line-height:1.18; letter-spacing:-1.2px; font-weight:800; margin:0 0 14px}
+  .desc{color:var(--dim); font-size:16px; line-height:1.65; margin:0 0 24px}
+  .notice{
+    border:1px solid var(--amber); border-radius:6px; padding:12px 14px;
+    color:var(--amber); font-size:14px; line-height:1.6; margin-bottom:28px;
   }
-  textarea:focus{outline:none; border-color:var(--blue)}
-  button{
-    margin-top:14px; padding:14px 28px; border:0; border-radius:6px;
-    background:var(--blue); color:#fff; font:inherit; font-size:16px; font-weight:700;
-    cursor:pointer;
+  .label{display:block; font-size:13px; font-weight:700; letter-spacing:2px; color:#5E6066; margin:0 0 10px}
+  button{font:inherit}
+
+  /* 수업 탭 */
+  .tabs{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:18px}
+  .tab{
+    margin:0; padding:10px 16px; border:1px solid var(--line); border-radius:6px;
+    background:var(--panel); color:var(--fg); font-size:15px; font-weight:700; cursor:pointer; text-align:left;
   }
+  .tab small{display:block; color:var(--dim); font-weight:400; font-size:12px; margin-top:2px}
+  .tab[aria-selected="true"]{border-color:var(--blue); background:#0F1A44}
+  .tab.add{border-style:dashed; background:transparent; color:var(--dim); align-self:stretch}
+
+  /* 설정 요약 */
+  .intro{color:var(--dim); font-size:15px; line-height:1.65; margin:0 0 12px}
+  .sum{border:1px solid var(--line); border-radius:6px; padding:4px 14px; margin-bottom:12px}
+  .sum div{display:flex; gap:12px; padding:9px 0; border-bottom:1px solid var(--line); font-size:14px; line-height:1.55}
+  .sum div:last-child{border-bottom:0}
+  .sum dt{flex:0 0 112px; color:var(--dim)}
+  .sum dd{margin:0; flex:1; overflow-wrap:anywhere}
+  .sum dd small{color:var(--dim)}
+  .linkrow{display:flex; gap:14px; margin:0 0 14px}
+  .link{margin:0; padding:2px 0; border:0; background:none; color:var(--dim); font-size:13px; text-decoration:underline; cursor:pointer}
+  .link.danger{color:var(--red)}
+  details{border:1px solid var(--line); border-radius:6px; padding:10px 14px; margin-bottom:24px}
+  summary{cursor:pointer; font-size:14px; font-weight:700; color:var(--dim)}
+  .src{border-top:1px solid var(--line); margin-top:12px; padding-top:12px}
+  .src b{font-size:14px}
+  .src p{margin:6px 0 0; font-size:14px; line-height:1.7; color:#C9CBD0; white-space:pre-wrap; overflow-wrap:anywhere}
+
+  /* 설정 폼 */
+  #editor{margin-bottom:32px}
+  #editor h2{font-size:22px; letter-spacing:-.5px; margin:0 0 6px}
+  fieldset{border:0; padding:0; margin:0 0 22px}
+  legend{padding:0; font-size:14px; font-weight:700; margin-bottom:8px}
+  .hint2{color:var(--dim); font-size:13px; line-height:1.55; margin:0 0 8px}
+  input[type=text], textarea{
+    width:100%; padding:12px 14px; background:var(--panel); color:var(--fg);
+    border:1px solid var(--line); border-radius:6px; font:inherit; font-size:16px; line-height:1.55;
+  }
+  input[type=text]:focus, textarea:focus{outline:none; border-color:var(--blue)}
+  .opts{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px}
+  .opt{
+    display:flex; align-items:center; gap:8px; padding:9px 14px; cursor:pointer;
+    border:1px solid var(--line); border-radius:999px; background:var(--panel); font-size:14px;
+  }
+  .opt input{accent-color:var(--blue); margin:0}
+  .opt:has(input:checked){border-color:var(--blue); background:#0F1A44}
+  .radios{display:grid; gap:8px}
+  .radios .opt{border-radius:6px; align-items:flex-start}
+  .radios .opt span small{display:block; color:var(--dim); font-size:12px; margin-top:2px}
+  .count{color:#5E6066; font-size:12px; text-align:right; margin-top:4px}
+  .btnrow{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+  .primary{margin:0; padding:14px 26px; border:0; border-radius:6px; background:var(--blue); color:#fff; font-size:16px; font-weight:700; cursor:pointer}
+  .secondary{margin:0; padding:14px 22px; border:1px solid var(--line); border-radius:6px; background:transparent; color:var(--fg); font-size:16px; cursor:pointer}
+  .err2{color:var(--red); font-size:14px; margin:0 0 12px}
+  .warn{color:var(--amber); font-size:13px; line-height:1.6; margin:0 0 12px}
+
+  /* 대화 */
+  #log{padding-bottom:16px}
+  .msg{margin:0 0 18px; scroll-margin-top:16px}
+  .me{display:flex; justify-content:flex-end}
+  .me .bubble{
+    background:var(--blue); border-radius:14px 14px 2px 14px; padding:12px 16px;
+    max-width:85%; font-size:16px; line-height:1.65; white-space:pre-wrap; overflow-wrap:anywhere;
+  }
+  .ai .card{border-top:3px solid var(--line); padding-top:14px}
+  .ai .tag{font-size:12px; font-weight:700; letter-spacing:2px; color:var(--dim); margin-bottom:8px}
+  .ai .body{font-size:17px; line-height:1.75; white-space:pre-wrap; overflow-wrap:anywhere}
+  .ai.ask .card{border-top-color:var(--blue)} .ai.ask .tag{color:var(--blue)}
+  .ai.nodata .card{border-top-color:var(--amber)} .ai.nodata .tag{color:var(--amber)}
+  .ai.err .card{border-top-color:#8A8D93}
+  .chips{display:flex; flex-wrap:wrap; gap:6px; margin-top:12px}
+  .chip{font-size:12px; color:var(--dim); border:1px solid var(--line); border-radius:999px; padding:4px 10px}
+  .chip b{color:var(--fg); margin-right:4px}
+  .examples{display:flex; flex-wrap:wrap; gap:8px; margin:0 0 20px}
+  .ex{margin:0; padding:8px 14px; border:1px solid var(--line); border-radius:999px; background:transparent; color:var(--fg); font-size:14px; cursor:pointer}
+  .ex:hover{border-color:var(--blue)}
+  .composer{
+    position:sticky; bottom:0; background:linear-gradient(to top,var(--bg) 82%,transparent);
+    padding:14px 0 18px;
+  }
+  .row{display:flex; gap:10px; align-items:flex-end}
+  .row textarea{flex:1; min-height:56px; max-height:200px; resize:vertical}
+  .send{margin:0; padding:15px 24px; border:0; border-radius:6px; background:var(--blue); color:#fff; font-size:16px; font-weight:700; cursor:pointer}
   button:disabled{opacity:.45; cursor:default}
-  #out{margin-top:40px}
-  .card{border-top:3px solid var(--line); padding-top:22px}
-  .card .tag{font-size:13px; font-weight:700; letter-spacing:2px; color:var(--dim); margin-bottom:12px}
-  .card .body{font-size:18px; line-height:1.75; white-space:pre-wrap}
-  .ask{border-top-color:var(--blue)}
-  .ask .tag{color:var(--blue)}
-  .err{border-top-color:#8A8D93}
-  .foot{margin-top:72px; padding-top:20px; border-top:1px solid var(--line);
-        color:#5E6066; font-size:13px; line-height:1.8}
-  @media (max-width:520px){ h1{font-size:34px} .wrap{padding:48px 18px 72px} }
+  .tools{display:flex; justify-content:space-between; align-items:center; margin-top:8px}
+  .foot{padding:28px 0 48px; border-top:1px solid var(--line); color:#5E6066; font-size:13px; line-height:1.8}
+  [hidden]{display:none !important}
+  @media (max-width:520px){
+    h1{font-size:32px} .wrap{padding:40px 18px 0}
+    .send{padding:15px 16px; white-space:nowrap}
+    .hint{display:none}
+    .composer{padding:10px 0 12px}
+    .sum div{flex-direction:column; gap:2px} .sum dt{flex:none}
+  }
 </style>
 </head>
 <body>
@@ -49,61 +126,353 @@
   <h1 id="title">준비 중</h1>
   <p class="desc" id="desc"></p>
 
-  <label for="q">무엇이 필요한가요</label>
-  <textarea id="q" placeholder=""></textarea>
-  <button id="go">물어보기</button>
+  <div class="notice">
+    이 서비스는 <b>AI 시뮬레이션</b>입니다. 실제 교수님의 답변이 아니며, 내가 입력한 수업 설정과 강의자료만 근거로 합니다.
+    시험에 나오는 내용을 보장하지 않습니다.
+  </div>
 
-  <div id="out"></div>
+  <span class="label">수업 고르기</span>
+  <div class="tabs" id="tabs" role="tablist"></div>
+
+  <!-- 내 수업 만들기·고치기 -->
+  <form id="editor" hidden></form>
+
+  <div id="chatarea">
+    <p class="intro" id="intro"></p>
+    <dl class="sum" id="sum"></dl>
+    <div class="linkrow" id="links" hidden></div>
+    <details id="srcbox">
+      <summary id="srcsum">이 AI가 근거로 삼는 강의자료 보기</summary>
+      <div id="srclist"></div>
+    </details>
+
+    <div id="examples" class="examples"></div>
+    <div id="log" aria-live="polite"></div>
+
+    <div class="composer">
+      <div class="row">
+        <textarea id="q" rows="2" placeholder=""></textarea>
+        <button class="send" id="go">보내기</button>
+      </div>
+      <div class="tools">
+        <span class="hint" style="color:#5E6066;font-size:12px">Enter 전송 · Shift+Enter 줄바꿈</span>
+        <button class="link" id="reset" type="button">이 수업 대화 지우기</button>
+      </div>
+    </div>
+  </div>
 
   <div class="foot">
-    입력한 내용은 저장하지 않습니다. 답변을 만드는 데에만 쓰이고 바로 사라집니다.<br>
-    사람 이름, 연락처, 학번 같은 것은 적지 마세요.
+    <b>내 수업</b>의 설정과 붙여 넣은 강의자료는 <b>이 브라우저에만</b> 저장됩니다. 서버에는 저장하지 않습니다.
+    질문을 보낼 때에만 답변을 만들기 위해 AI에 전달되고, 대화 내용은 어디에도 저장하지 않아 이 화면을 닫으면 사라집니다.<br>
+    교수님 실명, 연락처, 학번 같은 개인정보는 적지 마세요.<br>
+    강의자료는 직접 요약한 내용이나 사용해도 된다고 확인한 것만 넣어 주세요. 자료에 없는 내용을 덧붙일 때는 [추정]이 붙으니 중요한 내용은 꼭 직접 확인하세요.
   </div>
 </div>
 
 <script>
 const $ = (id) => document.getElementById(id);
+const 저장키 = "내수업목록.v1";
+const 최대수업수 = 8;
 
-fetch("/api/meta").then(r => r.json()).then(m => {
-  $("title").textContent = m.제목 || "남을 위한 AI";
-  $("desc").textContent = m.설명 || "";
-  $("q").placeholder = m.입력안내 || "";
-  $("go").textContent = m.버튼 || "물어보기";
-  document.title = m.제목 || document.title;
-}).catch(() => {});
+// 대화는 이 페이지 안에만 있습니다. 저장하지 않습니다.
+// 내 수업의 설정만 이 브라우저(localStorage)에 저장합니다.
+const S = { 메타: { 스타일: [], 시험형식: [], 과제형식: [] }, 샘플: [], 내수업: [], 현재: null, 대화: {}, 보내는중: false, 편집중: null, 저장됨: true };
 
-function 보여주기(상태, 내용) {
-  const cls = 상태 === "물음" ? "card ask" : (상태 === "오류" ? "card err" : "card");
-  const tag = 상태 === "물음" ? "먼저 확인할 것" : (상태 === "오류" ? "실패" : "답");
-  $("out").innerHTML =
-    '<div class="' + cls + '"><div class="tag">' + tag + '</div>' +
-    '<div class="body"></div></div>';
-  $("out").querySelector(".body").textContent = 내용;
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === "class") el.className = v;
+    else if (k === "value" || k === "checked") el[k] = v;
+    else el.setAttribute(k, v);
+  }
+  for (const k of kids) el.append(k);
+  return el;
 }
 
-async function 물어보기() {
-  const 입력 = $("q").value.trim();
-  if (!입력) { $("q").focus(); return; }
-  $("go").disabled = true;
-  보여주기("답", "생각하는 중…");
+// ── 브라우저 저장 (막혀 있어도 화면은 동작해야 한다) ───────────
+function 문자열(v, 최대) { return typeof v === "string" ? v.slice(0, 최대) : ""; }
+function 목록(v, 허용) { return Array.isArray(v) ? v.filter((x) => typeof x === "string" && (!허용 || 허용.includes(x))) : []; }
+
+function 저장읽기() {
   try {
-    const r = await fetch("/api/ask", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ 입력 }),
-    });
-    const d = await r.json();
-    보여주기(d.상태 || "답", d.내용 || "답을 받지 못했습니다.");
-  } catch {
-    보여주기("오류", "연결에 실패했습니다. 잠시 뒤 다시 시도해 주세요.");
-  } finally {
-    $("go").disabled = false;
+    const v = JSON.parse(localStorage.getItem(저장키) || "[]");
+    if (!Array.isArray(v)) return [];
+    return v.filter((c) => c && typeof c.id === "string" && typeof c.과목 === "string").slice(0, 최대수업수).map((c) => ({
+      id: c.id.slice(0, 40), 과목: 문자열(c.과목, 40), 스타일: 문자열(c.스타일, 20),
+      시험: 목록(c.시험), 시험보충: 문자열(c.시험보충, 150), 과제: 목록(c.과제), 과제보충: 문자열(c.과제보충, 150),
+      중요: 문자열(c.중요, 250), 자료글: 문자열(c.자료글, 4000), 직접만듦: true,
+    }));
+  } catch { return []; }
+}
+function 저장쓰기() {
+  try { localStorage.setItem(저장키, JSON.stringify(S.내수업)); S.저장됨 = true; }
+  catch { S.저장됨 = false; }
+}
+
+function 모든수업() { return [...S.샘플, ...S.내수업]; }
+function 현재수업() { return 모든수업().find((p) => p.id === S.현재); }
+function 스타일찾기(id) { return S.메타.스타일.find((x) => x.id === id); }
+
+// ── 탭 ──────────────────────────────────────────────────────
+function 탭그리기() {
+  const box = $("tabs"); box.replaceChildren();
+  for (const p of 모든수업()) {
+    const b = h("button", { class: "tab", type: "button", role: "tab", "aria-selected": String(p.id === S.현재 && S.편집중 === null) },
+      p.과목, h("small", {}, p.직접만듦 ? "내 수업" : p.이름));
+    b.addEventListener("click", () => 수업고르기(p.id));
+    box.append(b);
+  }
+  if (S.내수업.length < 최대수업수) {
+    const add = h("button", { class: "tab add", type: "button" }, "＋ 내 수업 만들기");
+    add.addEventListener("click", () => 편집열기("new"));
+    box.append(add);
   }
 }
 
-$("go").addEventListener("click", 물어보기);
+// ── 수업 설명 영역 ───────────────────────────────────────────
+function 요약줄(이름, 내용) {
+  return h("div", {}, h("dt", {}, 이름), h("dd", {}, 내용));
+}
+
+function 소개그리기() {
+  const p = 현재수업(); if (!p) return;
+  $("intro").textContent = p.직접만듦
+    ? "내가 만든 수업입니다. 설정과 자료는 이 브라우저에만 저장돼 있어요."
+    : (p.소개 || "");
+
+  const sum = $("sum"); sum.replaceChildren();
+  const 스 = 스타일찾기(p.스타일);
+  sum.append(
+    요약줄("교수님 스타일", 스 ? h("span", {}, 스.이름, " ", h("small", {}, "— " + 스.설명)) : h("small", {}, "정하지 않음")),
+    요약줄("시험 형식", (p.시험 && p.시험.length) || p.시험보충
+      ? [(p.시험 || []).join(", "), p.시험보충 ? ` (${p.시험보충})` : ""].join("") : h("small", {}, "입력하지 않음")),
+    요약줄("과제 형식", (p.과제 && p.과제.length) || p.과제보충
+      ? [(p.과제 || []).join(", "), p.과제보충 ? ` (${p.과제보충})` : ""].join("") : h("small", {}, "입력하지 않음")),
+    요약줄("중요하게 보는 것", p.중요 ? p.중요 : h("small", {}, "입력하지 않음")),
+  );
+
+  const links = $("links"); links.replaceChildren();
+  links.hidden = !p.직접만듦;
+  if (p.직접만듦) {
+    const e = h("button", { class: "link", type: "button" }, "설정 고치기");
+    e.addEventListener("click", () => 편집열기(p.id));
+    const d = h("button", { class: "link danger", type: "button" }, "이 수업 지우기");
+    d.addEventListener("click", () => 수업지우기(p.id));
+    links.append(e, d);
+  }
+
+  const list = $("srclist"); list.replaceChildren();
+  if (p.직접만듦) {
+    $("srcsum").textContent = p.자료글 ? "내가 넣은 강의자료 보기" : "강의자료 없음";
+    list.append(p.자료글
+      ? h("div", { class: "src" }, h("p", {}, p.자료글))
+      : h("div", { class: "src" }, h("p", {}, "자료를 넣지 않았어요. 이 경우 AI는 일반적인 내용으로 답하고, 그렇다고 첫머리에 밝혀요. '설정 고치기'에서 자료를 넣으면 출처 번호가 붙은 답을 받을 수 있어요.")));
+  } else {
+    $("srcsum").textContent = "이 AI가 근거로 삼는 강의자료 보기 (샘플)";
+    for (const s of p.자료) list.append(h("div", { class: "src" }, h("b", {}, `[${s.id}] ${s.제목}`), h("p", {}, s.내용)));
+  }
+}
+
+function 예시목록(p) {
+  if (!p.직접만듦) return p.예시질문 || [];
+  const 예 = ["시험 형식에 맞춰 연습문제 하나 내 줘", "시험 대비 공부 순서를 알려 줘"];
+  if (p.자료글) 예.splice(1, 0, "내가 넣은 자료를 핵심만 요약해 줘");
+  return 예;
+}
+
+function 예시그리기() {
+  const p = 현재수업(); const box = $("examples"); box.replaceChildren();
+  if (!p || (S.대화[p.id] || []).length) return; // 대화가 시작되면 예시는 숨김
+  for (const t of 예시목록(p)) {
+    const b = h("button", { class: "ex", type: "button" }, t);
+    b.addEventListener("click", () => { $("q").value = t; 보내기(); });
+    box.append(b);
+  }
+}
+
+function 말풍선(m) {
+  if (m.역할 === "user") return h("div", { class: "msg me" }, h("div", { class: "bubble" }, m.내용));
+  const kind = m.상태 === "물음" ? "ask" : m.상태 === "없음" ? "nodata" : m.상태 === "오류" ? "err" : "";
+  const tag = m.상태 === "물음" ? "먼저 확인할 것" : m.상태 === "없음" ? "자료에 없음" : m.상태 === "오류" ? "실패" : "답";
+  const card = h("div", { class: "card" }, h("div", { class: "tag" }, tag), h("div", { class: "body" }, m.내용));
+  if (m.출처 && m.출처.length) {
+    const chips = h("div", { class: "chips" });
+    for (const s of m.출처) chips.append(h("span", { class: "chip" }, h("b", {}, s.id), s.제목));
+    card.append(chips);
+  }
+  return h("div", { class: "msg ai " + kind }, card);
+}
+
+function 대화그리기() {
+  const p = 현재수업(); const log = $("log"); log.replaceChildren();
+  if (!p) return;
+  for (const m of S.대화[p.id] || []) log.append(말풍선(m));
+  예시그리기();
+}
+
+function 수업고르기(id) {
+  S.현재 = id; S.편집중 = null;
+  if (!S.대화[id]) S.대화[id] = [];
+  $("editor").hidden = true; $("chatarea").hidden = false;
+  탭그리기(); 소개그리기(); 대화그리기();
+}
+
+// ── 내 수업 만들기·고치기 ────────────────────────────────────
+function 체크묶음(이름, 옵션, 선택) {
+  const box = h("div", { class: "opts" });
+  for (const o of 옵션) {
+    const cb = h("input", { type: "checkbox", name: 이름, value: o });
+    cb.checked = 선택.includes(o);
+    box.append(h("label", { class: "opt" }, cb, h("span", {}, o)));
+  }
+  return box;
+}
+
+function 편집열기(id) {
+  S.편집중 = id;
+  const 기존 = id === "new" ? null : S.내수업.find((c) => c.id === id);
+  const 값 = 기존 || { 과목: "", 스타일: "", 시험: [], 시험보충: "", 과제: [], 과제보충: "", 중요: "", 자료글: "" };
+  const f = $("editor"); f.replaceChildren();
+
+  const 이름 = h("input", { type: "text", id: "f_name", maxlength: "40", placeholder: "예) 사회학개론", value: 값.과목, autocomplete: "off" });
+  const 스타일들 = h("div", { class: "radios" });
+  for (const s of [{ id: "", 이름: "정하지 않음", 설명: "보통 톤으로 설명" }, ...S.메타.스타일]) {
+    const r = h("input", { type: "radio", name: "f_style", value: s.id });
+    r.checked = (값.스타일 || "") === s.id;
+    스타일들.append(h("label", { class: "opt" }, r, h("span", {}, s.이름, h("small", {}, s.설명))));
+  }
+  const 시험박스 = 체크묶음("f_exam", S.메타.시험형식, 값.시험);
+  const 시험보충 = h("input", { type: "text", id: "f_exam_note", maxlength: "150", placeholder: "보충 설명 (선택) 예) 중간 40%, 서술형은 사례를 꼭 들어야 함", value: 값.시험보충, autocomplete: "off" });
+  const 과제박스 = 체크묶음("f_task", S.메타.과제형식, 값.과제);
+  const 과제보충 = h("input", { type: "text", id: "f_task_note", maxlength: "150", placeholder: "보충 설명 (선택) 예) 3주차까지 A4 2장", value: 값.과제보충, autocomplete: "off" });
+  const 중요 = h("textarea", { id: "f_key", rows: "2", maxlength: "250", placeholder: "예) 정의를 외운 문장보다 내 말로 풀어 쓴 설명, 풀이 과정, 단위 표기" });
+  중요.value = 값.중요;
+  const 자료 = h("textarea", { id: "f_mat", rows: "8", maxlength: "4000", placeholder: "예) 수업 시간에 정리한 핵심 내용, 직접 요약한 노트 (선택)" });
+  자료.value = 값.자료글;
+  const 센다 = h("div", { class: "count" });
+  const 세기 = () => { 센다.textContent = `${자료.value.length} / 4000자`; };
+  자료.addEventListener("input", 세기); 세기();
+  const 오류 = h("p", { class: "err2", hidden: "" });
+  이름.addEventListener("input", () => { 오류.hidden = true; });
+
+  f.append(
+    h("h2", {}, 기존 ? "수업 설정 고치기" : "내 수업 만들기"),
+    h("p", { class: "hint2" }, "입력한 내용은 이 브라우저에만 저장돼요. 정확하지 않아도 괜찮아요. 나중에 언제든 고칠 수 있어요."),
+    h("fieldset", {}, h("legend", {}, "수업 이름"), h("p", { class: "hint2" }, "과목명만 적어 주세요. 교수님 실명은 쓰지 마세요."), 이름),
+    h("fieldset", {}, h("legend", {}, "교수님 스타일"), h("p", { class: "hint2" }, "실제 교수님을 흉내 내는 게 아니라, AI가 설명하고 피드백하는 방식을 고르는 거예요."), 스타일들),
+    h("fieldset", {}, h("legend", {}, "시험 형식 (여러 개 선택 가능)"), 시험박스, 시험보충),
+    h("fieldset", {}, h("legend", {}, "과제 형식 (여러 개 선택 가능)"), 과제박스, 과제보충),
+    h("fieldset", {}, h("legend", {}, "평가에서 중요하게 보는 것"), 중요),
+    h("fieldset", {}, h("legend", {}, "강의자료 (선택)"),
+      h("p", { class: "hint2" }, "넣으면 답변에 어느 부분을 근거로 했는지 번호가 붙어요. 직접 요약한 내용이나 사용해도 된다고 확인한 자료만 넣고, 교재·PPT 원문을 통째로 붙여 넣지는 마세요."),
+      자료, 센다),
+    오류,
+  );
+  if (!S.저장됨) f.append(h("p", { class: "warn" }, "이 브라우저에서는 저장이 막혀 있어요(시크릿 모드 등). 이 화면을 닫으면 설정이 사라져요."));
+  const 저장 = h("button", { class: "primary", type: "submit" }, "저장하고 시작");
+  const 취소 = h("button", { class: "secondary", type: "button" }, "취소");
+  취소.addEventListener("click", () => { S.편집중 = null; 수업고르기(S.현재 && 현재수업() ? S.현재 : S.샘플[0] && S.샘플[0].id); });
+  f.append(h("div", { class: "btnrow" }, 저장, 취소));
+
+  f.onsubmit = (e) => {
+    e.preventDefault();
+    const 이름값 = 이름.value.trim();
+    if (!이름값) { 오류.textContent = "수업 이름을 적어 주세요."; 오류.hidden = false; 이름.focus(); return; }
+    const 고른 = (n) => [...f.querySelectorAll(`input[name="${n}"]:checked`)].map((x) => x.value);
+    const 스타일 = (f.querySelector('input[name="f_style"]:checked') || {}).value || "";
+    const 새것 = {
+      id: 기존 ? 기존.id : "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+      과목: 이름값.slice(0, 40), 스타일, 시험: 고른("f_exam"), 시험보충: 시험보충.value.trim(),
+      과제: 고른("f_task"), 과제보충: 과제보충.value.trim(), 중요: 중요.value.trim(), 자료글: 자료.value.trim(), 직접만듦: true,
+    };
+    if (기존) S.내수업 = S.내수업.map((c) => (c.id === 기존.id ? 새것 : c));
+    else S.내수업.push(새것);
+    저장쓰기();
+    수업고르기(새것.id);
+    window.scrollTo({ top: 0 });
+  };
+
+  f.hidden = false; $("chatarea").hidden = true;
+  탭그리기();
+  f.scrollIntoView({ block: "start" });
+  이름.focus({ preventScroll: true });
+}
+
+function 수업지우기(id) {
+  const p = S.내수업.find((c) => c.id === id); if (!p) return;
+  if (!window.confirm(`'${p.과목}' 수업 설정과 자료를 지울까요? 되돌릴 수 없어요.`)) return;
+  S.내수업 = S.내수업.filter((c) => c.id !== id);
+  delete S.대화[id];
+  저장쓰기();
+  수업고르기(S.샘플.length ? S.샘플[0].id : (S.내수업[0] && S.내수업[0].id));
+}
+
+// ── 시작 ────────────────────────────────────────────────────
+S.내수업 = 저장읽기();
+
+fetch("/api/meta").then((r) => r.json()).then((m) => {
+  $("title").textContent = m.제목 || "내 수업을 이해하는 AI";
+  $("desc").textContent = m.설명 || "";
+  $("q").placeholder = m.입력안내 || "";
+  $("go").textContent = m.버튼 || "보내기";
+  document.title = m.제목 || document.title;
+  S.메타 = { 스타일: m.스타일 || [], 시험형식: m.시험형식 || [], 과제형식: m.과제형식 || [] };
+  S.샘플 = m.교수님 || [];
+  const 처음 = 모든수업()[0];
+  if (처음) 수업고르기(처음.id);
+  else { 탭그리기(); 편집열기("new"); }
+}).catch(() => { $("intro").textContent = "불러오지 못했습니다. 새로고침해 주세요."; });
+
+// ── 대화 ────────────────────────────────────────────────────
+async function 보내기() {
+  const p = 현재수업(); if (!p || S.보내는중) return;
+  const 글 = $("q").value.trim();
+  if (!글) { $("q").focus(); return; }
+
+  const 대화목록 = S.대화[p.id];
+  대화목록.push({ 역할: "user", 내용: 글 });
+  $("q").value = "";
+  S.보내는중 = true; $("go").disabled = true;
+  대화그리기();
+  const 대기 = 말풍선({ 역할: "assistant", 상태: "답", 내용: "생각하는 중…" });
+  $("log").append(대기);
+  대기.scrollIntoView({ block: "nearest" });
+
+  const 대화 = 대화목록.map((m) => ({ 역할: m.역할, 내용: m.내용 }));
+  const 본문 = p.직접만듦
+    ? { 교수: "custom", 대화, 수업설정: { 이름: p.과목, 스타일: p.스타일, 시험: p.시험, 시험보충: p.시험보충, 과제: p.과제, 과제보충: p.과제보충, 중요: p.중요, 자료글: p.자료글 } }
+    : { 교수: p.id, 대화 };
+
+  try {
+    const r = await fetch("/api/ask", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(본문) });
+    const d = await r.json();
+    if (!r.ok || d.상태 === "오류") throw new Error(d.내용 || "오류");
+    대화목록.push({ 역할: "assistant", 상태: d.상태 || "답", 내용: d.내용 || "답을 받지 못했습니다.", 출처: d.출처 || [] });
+  } catch (e) {
+    // 실패하면 방금 보낸 말을 되돌려 놓아 다시 보낼 수 있게 한다.
+    대화목록.pop();
+    $("q").value = 글;
+    // 오류 말풍선은 대화 기록에 남기지 않고 화면에만 한 번 보여 준다.
+    const 오류 = { 역할: "assistant", 상태: "오류", 내용: (e && e.message && e.message !== "Failed to fetch") ? e.message : "연결에 실패했습니다. 잠시 뒤 다시 시도해 주세요." };
+    S.보내는중 = false; $("go").disabled = false;
+    대화그리기();
+    $("log").append(말풍선(오류));
+    return;
+  }
+  S.보내는중 = false; $("go").disabled = false;
+  대화그리기();
+  // 방금 온 답변의 시작 부분이 보이게 스크롤한다. (아래 입력창에 가리지 않도록)
+  const 마지막 = $("log").lastElementChild;
+  if (마지막) 마지막.scrollIntoView({ block: "start" });
+}
+
+$("go").addEventListener("click", 보내기);
 $("q").addEventListener("keydown", (e) => {
-  if ((e.metaKey || e.ctrlKey) && e.key === "Enter") 물어보기();
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); 보내기(); }
+});
+$("reset").addEventListener("click", () => {
+  const p = 현재수업(); if (!p) return;
+  S.대화[p.id] = []; 대화그리기();
 });
 </script>
 </body>
