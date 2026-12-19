@@ -119,6 +119,8 @@
   .src{font-size:12px; color:var(--dim); background:var(--chip); border-radius:999px; padding:4px 10px; display:inline-flex; gap:5px; align-items:center}
   .src b{color:var(--fg); font-weight:600}
 
+  .topics{display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 2px 4px; max-width:min(78%,560px)}
+  .topics .sg{font-size:13px; padding:5px 11px}
   .receipt{font-size:11px; color:var(--dim); margin:3px 4px 0}
   .fail{display:flex; align-items:center; gap:8px; text-align:left; max-width:min(84%,600px)}
   .fail .bubble{max-width:none}
@@ -459,6 +461,11 @@ function 말풍선(m, 꼬리, 묶음시작) {
     box.append(h("div", { class: "srcs" }, m.출처.map((s) =>
       h("span", { class: "src" }, svg('<svg width="11" height="13" viewBox="0 0 11 13" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M1.5 1.5h5l3 3v7h-8z"/></svg>'), h("b", {}, s.id), s.제목))));
   }
+  if (m.주제 && m.주제.length) {
+    // '자료에 없음'일 때 자료에 있는 주제를 눌러서 바로 물어볼 수 있게
+    box.append(h("div", { class: "topics" }, m.주제.map((t) =>
+      h("button", { class: "sg", type: "button", onclick: () => 보내기(`${t} 설명해 줘`) }, t))));
+  }
   return box;
 }
 
@@ -544,7 +551,7 @@ async function 보내기(직접글) {
     const r = await fetch("/api/ask", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(본문) });
     const d = await r.json();
     if (!r.ok || d.상태 === "오류") throw new Error(d.내용 || "오류");
-    답 = { 역할: "assistant", 상태: d.상태 || "답", 내용: d.내용 || "답을 받지 못했습니다.", 출처: d.출처 || [], 시각: Date.now() };
+    답 = { 역할: "assistant", 상태: d.상태 || "답", 내용: d.내용 || "답을 받지 못했습니다.", 출처: d.출처 || [], 주제: Array.isArray(d.주제) ? d.주제.filter((t) => typeof t === "string").slice(0, 5) : [], 시각: Date.now() };
   } catch (e) {
     내말.실패 = true;
     내말.오류 = (e && e.message && e.message !== "Failed to fetch") ? e.message : "연결에 실패했어요";
