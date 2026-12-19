@@ -184,6 +184,43 @@ function 대화다듬기(원본) {
   return 최근;
 }
 
+async function 부르기(env, 메시지) {
+  try {
+    return await env.AI.run(모델, {
+      messages: 메시지,
+      max_tokens: 800,
+      response_format: { type: "json_schema", json_schema: 스키마 },
+    });
+  } catch {
+    // 스키마를 못 지키는 모델이면 한 번만 평범하게 다시 부른다. (여기서도 실패하면 호출한 쪽에서 오류로 처리)
+    return await env.AI.run(모델, { messages: 메시지, max_tokens: 800 });
+  }
+}
+
+// 모델의 응답을 화면에 보낼 { 상태, 내용, 출처 } 로 바꾼다.
+function 해석(결과, 교수) {
+  const 원시 = (결과 && 결과.response !== undefined) ? 결과.response : 결과;
+  const 구조 = 객체로(원시);
+  const 본문 = { 상태: "답", 내용: "", 출처: [] };
+
+  if (구조 && typeof 구조.status === "string") {
+    본문.상태 = 구조.status === "ask" ? "물음" : 구조.status === "nodata" ? "없음" : "답";
+    본문.내용 = 글로(구조.text).trim();
+
+    // 실제로 있는 자료 번호만 출처로 인정한다. 모델이 지어낸 번호는 버린다.
+    if (본문.상태 === "답" && Array.isArray(구조.sources)) {
+      const 본 = new Set();
+      for (const s of 구조.sources) {
+        const id = typeof s === "string" ? s.trim() : "";
+        const 자료 = 교수.자료.find((x) => x.id === id);
+        if (자료 && !본.has(id)) { 본.add(id); 본문.출처.push({ id: 자료.id, 제목: 자료.제목 }); }
+      }
+    }
+  }
+  if (!본문.내용) 본문.내용 = 글로(원시).trim() || "답을 만들지 못했습니다.";
+  return { 본문, 원시 };
+}
+
 export async function onRequestPost(context) {
   const { request, env } = context;
   const 디버그 = new URL(request.url).searchParams.get("debug") === "1";
@@ -216,44 +253,28 @@ export async function onRequestPost(context) {
 
   const 메시지 = [{ role: "system", content: 지시문만들기(교수) }, ...대화];
 
-  let 결과 = null;
+  let 본문, 원시;
   try {
-    결과 = await env.AI.run(모델, {
-      messages: 메시지,
-      max_tokens: 800,
-      response_format: { type: "json_schema", json_schema: 스키마 },
-    });
+    ({ 본문, 원시 } = 해석(await 부르기(env, 메시지), 교수));
+
+    // 시험 형식이 정해진 수업에서 연습문제를 달라고 했는데 모델이 되물으면, 형식은 이미 정해져 있다고 알려 주고 한 번만 다시 부른다.
+    // (실제 배포본 점검에서 "서술형 연습문제를 내드릴까요?"처럼 매번 되묻는 것을 확인함 — docs/03_점검.md)
+    const 연습요청 = /연습\s*문제|문제\s*(하나|한\s*개|좀|를?\s*내)/.test(마지막.content);
+    if (본문.상태 === "물음" && 연습요청 && (교수.시험 || []).length) {
+      const 다시 = [...메시지, {
+        role: "user",
+        content: `(안내) 시험 형식은 "${교수.시험.join(", ")}"로 이미 정해져 있습니다. 되묻지 말고 그중 한 형식으로 연습문제 한 개를 지금 text 에 쓰세요. `
+          + `평가에서 중요하게 보는 것이 비어 있으면 일반적인 채점 기준을 씁니다. 강의자료가 있으면 그 내용으로 냅니다. status 는 "answer" 입니다.`,
+      }];
+      const 재시도 = 해석(await 부르기(env, 다시), 교수);
+      if (재시도.본문.상태 === "답") ({ 본문, 원시 } = 재시도);
+    }
   } catch {
-    // 스키마를 못 지키는 모델이면 한 번만 평범하게 다시 부른다.
-    try {
-      결과 = await env.AI.run(모델, { messages: 메시지, max_tokens: 800 });
-    } catch {
-      return Response.json(
-        { 상태: "오류", 내용: "지금은 답할 수 없습니다. 하루 사용 한도를 넘었거나 모델 이름이 틀렸을 수 있습니다." },
-        { status: 503 },
-      );
-    }
+    return Response.json(
+      { 상태: "오류", 내용: "지금은 답할 수 없습니다. 하루 사용 한도를 넘었거나 모델 이름이 틀렸을 수 있습니다." },
+      { status: 503 },
+    );
   }
-
-  const 원시 = (결과 && 결과.response !== undefined) ? 결과.response : 결과;
-  const 구조 = 객체로(원시);
-  const 본문 = { 상태: "답", 내용: "", 출처: [] };
-
-  if (구조 && typeof 구조.status === "string") {
-    본문.상태 = 구조.status === "ask" ? "물음" : 구조.status === "nodata" ? "없음" : "답";
-    본문.내용 = 글로(구조.text).trim();
-
-    // 실제로 있는 자료 번호만 출처로 인정한다. 모델이 지어낸 번호는 버린다.
-    if (본문.상태 === "답" && Array.isArray(구조.sources)) {
-      const 본 = new Set();
-      for (const s of 구조.sources) {
-        const id = typeof s === "string" ? s.trim() : "";
-        const 자료 = 교수.자료.find((x) => x.id === id);
-        if (자료 && !본.has(id)) { 본.add(id); 본문.출처.push({ id: 자료.id, 제목: 자료.제목 }); }
-      }
-    }
-  }
-  if (!본문.내용) 본문.내용 = 글로(원시).trim() || "답을 만들지 못했습니다.";
 
   // 모델이 "자료에서 확인할 수 없다"고 말해 놓고 '되물음'으로 분류하는 경우가 있다. 말한 대로 '자료에 없음'으로 바로잡는다.
   if (본문.상태 === "물음" && 교수.자료.length && /(자료|강의\s*자료|노트)[^.?!\n]{0,20}(확인할 수 없|찾을 수 없|나와 있지 않|다루지 않|없는 내용|없습니다|없어요)/.test(본문.내용)) {
